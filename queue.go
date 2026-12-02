@@ -16,11 +16,14 @@ func NewQueue(cap int) *Queue {
 	}
 	return &Queue{
 		data:     make([]string, cap),
+		frontIdx: 0,
+		backIdx:  0,
+		count:    0,
 		capacity: cap,
 	}
 }
 
-func (q *Queue) Push(value string) {
+func (q *Queue) push(value string) {
 	if q.count == q.capacity {
 		newCap := q.capacity * 2
 		nd := make([]string, newCap)
@@ -37,33 +40,35 @@ func (q *Queue) Push(value string) {
 	q.count++
 }
 
-func (q *Queue) Pop() bool {
+func (q *Queue) pop() bool {
 	if q.count == 0 {
 		return false
 	}
+	q.data[q.frontIdx] = ""
 	q.frontIdx = (q.frontIdx + 1) % q.capacity
 	q.count--
 	return true
 }
 
-func (q *Queue) PopValue() (string, bool) {
+func (q *Queue) popValue() (string, bool) {
 	if q.count == 0 {
 		return "", false
 	}
 	out := q.data[q.frontIdx]
+	q.data[q.frontIdx] = ""
 	q.frontIdx = (q.frontIdx + 1) % q.capacity
 	q.count--
 	return out, true
 }
 
-func (q *Queue) Peek() string {
+func (q *Queue) peek() string {
 	if q.count > 0 {
 		return q.data[q.frontIdx]
 	}
 	return "ERROR"
 }
 
-func (q *Queue) Print() {
+func (q *Queue) print() {
 	fmt.Print("Очередь(начало->конец): [")
 	for i := 0; i < q.count; i++ {
 		if i > 0 {
@@ -74,32 +79,41 @@ func (q *Queue) Print() {
 	fmt.Println("]")
 }
 
-func (q *Queue) Clear() {
+func (q *Queue) clear() {
+	for i := 0; i < q.capacity; i++ {
+		q.data[i] = ""
+	}
 	q.frontIdx = 0
 	q.backIdx = 0
 	q.count = 0
 }
 
-func (q *Queue) GetCount() int          { return q.count }
-func (q *Queue) GetElement(i int) string { return q.data[(q.frontIdx+i)%q.capacity] }
+func (q *Queue) getCount() int {
+	return q.count
+}
 
-func handleQueueCommand(q *Queue, cmd string, sc *ScannerHelper) bool {
+func (q *Queue) getElement(i int) string {
+	return q.data[(q.frontIdx+i)%q.capacity]
+}
+
+func handleQueueCommand(q *Queue, cmd string, args []string) bool {
 	switch cmd {
 	case "QPUSH":
-		sc.Next()
-		if v, ok := sc.Next(); ok {
-			q.Push(v)
+		if len(args) >= 2 {
+			q.push(args[1])
 		}
 		return true
 	case "QPOP":
-		sc.Next()
-		if val, ok := q.PopValue(); ok {
-			fmt.Println(val)
+		if len(args) >= 1 {
+			if val, ok := q.popValue(); ok {
+				fmt.Println(val)
+			}
 		}
 		return true
 	case "QPEEK":
-		sc.Next()
-		fmt.Println(q.Peek())
+		if len(args) >= 1 {
+			fmt.Println(q.peek())
+		}
 		return true
 	}
 	return false

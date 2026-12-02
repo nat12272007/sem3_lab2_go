@@ -3,48 +3,69 @@ package main
 import "fmt"
 
 type Stack struct {
-	data []string
+	data     []string
+	top      int
+	capacity int
 }
 
 func NewStack(cap int) *Stack {
 	if cap <= 0 {
 		cap = 4
 	}
-	return &Stack{data: make([]string, 0, cap)}
+	return &Stack{
+		data:     make([]string, cap),
+		top:      -1,
+		capacity: cap,
+	}
 }
 
-func (s *Stack) Push(value string) {
-	s.data = append(s.data, value)
+func (s *Stack) isEmpty() bool {
+	return s.top < 0
 }
 
-func (s *Stack) Pop() bool {
-	if len(s.data) == 0 {
+func (s *Stack) push(value string) {
+	if s.top+1 >= s.capacity {
+		s.capacity *= 2
+		nd := make([]string, s.capacity)
+		for i := 0; i <= s.top; i++ {
+			nd[i] = s.data[i]
+		}
+		s.data = nd
+	}
+	s.top++
+	s.data[s.top] = value
+}
+
+func (s *Stack) pop() bool {
+	if s.top < 0 {
 		return false
 	}
-	s.data = s.data[:len(s.data)-1]
+	s.data[s.top] = ""
+	s.top--
 	return true
 }
 
-func (s *Stack) PopValue() (string, bool) {
-	if len(s.data) == 0 {
+func (s *Stack) popValue() (string, bool) {
+	if s.top < 0 {
 		return "", false
 	}
-	val := s.data[len(s.data)-1]
-	s.data = s.data[:len(s.data)-1]
-	return val, true
+	out := s.data[s.top]
+	s.data[s.top] = ""
+	s.top--
+	return out, true
 }
 
-func (s *Stack) Peek() string {
-	if len(s.data) == 0 {
-		return "ERROR"
+func (s *Stack) peek() string {
+	if s.top >= 0 {
+		return s.data[s.top]
 	}
-	return s.data[len(s.data)-1]
+	return "ERROR"
 }
 
-func (s *Stack) Print() {
+func (s *Stack) print() {
 	fmt.Print("Стек(верхушка->конец): [")
-	for i := len(s.data) - 1; i >= 0; i-- {
-		if i != len(s.data)-1 {
+	for i := s.top; i >= 0; i-- {
+		if i != s.top {
 			fmt.Print(", ")
 		}
 		fmt.Print(s.data[i])
@@ -52,30 +73,39 @@ func (s *Stack) Print() {
 	fmt.Println("]")
 }
 
-func (s *Stack) Clear() {
-	s.data = s.data[:0]
+func (s *Stack) clear() {
+	for i := 0; i <= s.top; i++ {
+		s.data[i] = ""
+	}
+	s.top = -1
 }
 
-func (s *Stack) GetTop() int            { return len(s.data) - 1 }
-func (s *Stack) GetElement(idx int) string { return s.data[idx] }
+func (s *Stack) getTop() int {
+	return s.top
+}
 
-func handleStackCommand(stk *Stack, cmd string, sc *ScannerHelper) bool {
+func (s *Stack) getElement(index int) string {
+	return s.data[index]
+}
+
+func handleStackCommand(stk *Stack, cmd string, args []string) bool {
 	switch cmd {
 	case "SPUSH":
-		sc.Next()
-		if v, ok := sc.Next(); ok {
-			stk.Push(v)
+		if len(args) >= 2 {
+			stk.push(args[1])
 		}
 		return true
 	case "SPOP":
-		sc.Next()
-		if val, ok := stk.PopValue(); ok {
-			fmt.Println(val)
+		if len(args) >= 1 {
+			if val, ok := stk.popValue(); ok {
+				fmt.Println(val)
+			}
 		}
 		return true
 	case "SPEEK":
-		sc.Next()
-		fmt.Println(stk.Peek())
+		if len(args) >= 1 {
+			fmt.Println(stk.peek())
+		}
 		return true
 	}
 	return false

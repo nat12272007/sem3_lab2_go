@@ -1,121 +1,165 @@
 package main
 
 import (
+	"bufio"
 	"fmt"
 	"io"
 	"strconv"
-	"strings"
 )
 
-type LRUState struct {
-	capacity int
-	cache    *DoublyList
+type CacheEntry struct {
+	key       string
+	value     string
+	timestamp int
 }
 
-var lru = &LRUState{
-	capacity: 2,
-	cache:    NewDoublyList(),
-}
+var (
+	lruCapacity   = 0
+	lruSize       = 0
+	lruClock      = 0
+	lruCacheArray [1000]CacheEntry
+	lruMap        = NewHashMapChaining(1000)
+)
 
-func (l *LRUState) findByKey(key int) *LNode {
-	prefix := strconv.Itoa(key) + ":"
-	for cur := l.cache.GetHead(); cur != nil; cur = cur.Next {
-		if strings.HasPrefix(cur.Value, prefix) {
-			return cur
-		}
+func saveLruState(out io.Writer) {
+	fmt.Fprintf(out, "%d\n", lruCapacity)
+	fmt.Fprintf(out, "%d\n", lruSize)
+	fmt.Fprintf(out, "%d\n", lruClock)
+	for i := 0; i < lruSize; i++ {
+		fmt.Fprintf(out, "%s %s %d\n", lruCacheArray[i].key, lruCacheArray[i].value, lruCacheArray[i].timestamp)
 	}
-	return nil
 }
 
-func extractValue(s string) int {
-	pos := strings.IndexByte(s, ':')
-	if pos == -1 {
-		return 0
-	}
-	v, _ := strconv.Atoi(s[pos+1:])
-	return v
-}
-
-func handleLRUCommand(cmd string, sc *ScannerHelper) bool {
-	switch cmd {
-	case "LRU_INIT":
-		capVal, ok := sc.NextInt()
-		if !ok {
-			return true
-		}
-		lru.cache.Clear()
-		lru.capacity = capVal
-		return true
-	case "LRU_SET":
-		k, ok1 := sc.NextInt()
-		v, ok2 := sc.NextInt()
-		if !ok1 || !ok2 {
-			return true
-		}
-		n := lru.findByKey(k)
-		if n != nil {
-			lru.cache.RemoveNode(n)
-		} else if lru.cache.GetCount() >= lru.capacity {
-			lru.cache.PopBack()
-		}
-		lru.cache.PushFront(fmt.Sprintf("%d:%d", k, v))
-		return true
-	case "LRU_GET":
-		k, ok := sc.NextInt()
-		if !ok {
-			return true
-		}
-		n := lru.findByKey(k)
-		if n == nil {
-			fmt.Println("-1")
-			return true
-		}
-		val := extractValue(n.Value)
-		lru.cache.RemoveNode(n)
-		lru.cache.PushFront(fmt.Sprintf("%d:%d", k, val))
-		fmt.Println(val)
-		return true
-	case "LRU_PRINT":
-		fmt.Print("LRU [")
-		cur := lru.cache.GetHead()
-		first := true
-		for cur != nil {
-			if !first {
-				fmt.Print(", ")
-			}
-			fmt.Print(cur.Value)
-			cur = cur.Next
-			first = false
-		}
-		fmt.Println("]")
-		return true
-	}
-	return false
-}
-
-func saveLRUState(out io.Writer) {
-	fmt.Fprintf(out, "LRU %d %d\n", lru.cache.GetCount(), lru.capacity)
-	for cur := lru.cache.GetHead(); cur != nil; cur = cur.Next {
-		fmt.Fprintf(out, "%s ", cur.Value)
-	}
-	fmt.Fprintln(out)
-}
-
-func loadLRUState(sc *ScannerHelper) {
-	t, ok1 := sc.Next()
-	count, ok2 := sc.NextInt()
-	capVal, ok3 := sc.NextInt()
-	if !ok1 || !ok2 || !ok3 {
+func loadLruState(scanner *bufio.Scanner) {
+	if !scanner.Scan() {
 		return
 	}
-	if t == "LRU" {
-		lru.cache.Clear()
-		lru.capacity = capVal
-		for i := 0; i < count; i++ {
-			if kv, ok := sc.Next(); ok {
-				lru.cache.PushBack(kv)
+	capVal, err := strconv.Atoi(scanner.Text())
+	if err != nil {
+		return
+	}
+	lruCapacity = capVal
+
+	if !scanner.Scan() {
+		return
+	}
+	sizeVal, err := strconv.Atoi(scanner.Text())
+	if err != nil {
+		return
+	}
+	lruSize = sizeVal
+
+	if !scanner.Scan() {
+		return
+	}
+	clockVal, err := strconv.Atoi(scanner.Text())
+	if err != nil {
+		return
+	}
+	lruClock = clockVal
+
+	lruMap.clear()
+	for i := 0; i < lruSize; i++ {
+		if !scanner.Scan() {
+			break
+		}
+		lruCacheArray[i].key = scanner.Text()
+
+		if !scanner.Scan() {
+			break
+		}
+		lruCacheArray[i].value = scanner.Text()
+
+		if !scanner.Scan() {
+			break
+		}
+		lruCacheArray[i].timestamp, _ = strconv.Atoi(scanner.Text())
+
+		lruMap.put(lruCacheArray[i].key, lruCacheArray[i].value)
+	}
+}
+
+func handleTask5Command(cmd string, args []string) bool {
+	switch cmd {
+	case "LRU_INIT":
+		if len(args) >= 1 {
+			capVal, err := strconv.Atoi(args[0])
+			if err == nil {
+				lruCapacity = capVal
 			}
 		}
+		lruSize = 0
+		lruClock = 0
+		lruMap.clear()
+		fmt.Println("OK")
+		return true
+
+	case "LRU_SET":
+		if len(args) < 2 {
+			return true
+		}
+		k := args[0]
+		v := args[1]
+
+		_, exists := lruMap.get(k)
+
+		if exists {
+			lruMap.put(k, v)
+			for i := 0; i < lruSize; i++ {
+				if lruCacheArray[i].key == k {
+					lruCacheArray[i].value = v
+					lruClock++
+					lruCacheArray[i].timestamp = lruClock
+					break
+				}
+			}
+		} else {
+			if lruSize == lruCapacity {
+				if lruCapacity > 0 {
+					minIdx := 0
+					for i := 1; i < lruSize; i++ {
+						if lruCacheArray[i].timestamp < lruCacheArray[minIdx].timestamp {
+							minIdx = i
+						}
+					}
+					lruMap.remove(lruCacheArray[minIdx].key)
+					lruCacheArray[minIdx].key = k
+					lruCacheArray[minIdx].value = v
+					lruClock++
+					lruCacheArray[minIdx].timestamp = lruClock
+					lruMap.put(k, v)
+				}
+			} else {
+				lruCacheArray[lruSize].key = k
+				lruCacheArray[lruSize].value = v
+				lruClock++
+				lruCacheArray[lruSize].timestamp = lruClock
+				lruSize++
+				lruMap.put(k, v)
+			}
+		}
+		return true
+
+	case "LRU_GET":
+		if len(args) < 1 {
+			return true
+		}
+		k := args[0]
+		if v, ok := lruMap.get(k); ok {
+			fmt.Println(v)
+			for i := 0; i < lruSize; i++ {
+				if lruCacheArray[i].key == k {
+					lruClock++
+					lruCacheArray[i].timestamp = lruClock
+					break
+				}
+			}
+		} else {
+			fmt.Println("NOT_FOUND")
+		}
+		return true
 	}
+
+	return false
 }
 

@@ -1,11 +1,14 @@
 package main
 
-import "fmt"
+import (
+	"fmt"
+	"strconv"
+)
 
 type LNode struct {
-	Value string
-	Prev  *LNode
-	Next  *LNode
+	value string
+	prev  *LNode
+	next  *LNode
 }
 
 type DoublyList struct {
@@ -18,10 +21,10 @@ func NewDoublyList() *DoublyList {
 	return &DoublyList{}
 }
 
-func (dl *DoublyList) PushFront(value string) {
-	node := &LNode{Value: value, Next: dl.head}
+func (dl *DoublyList) pushFront(value string) {
+	node := &LNode{value: value, prev: nil, next: dl.head}
 	if dl.head != nil {
-		dl.head.Prev = node
+		dl.head.prev = node
 	} else {
 		dl.tail = node
 	}
@@ -29,10 +32,10 @@ func (dl *DoublyList) PushFront(value string) {
 	dl.count++
 }
 
-func (dl *DoublyList) PushBack(value string) {
-	node := &LNode{Value: value, Prev: dl.tail}
+func (dl *DoublyList) pushBack(value string) {
+	node := &LNode{value: value, prev: dl.tail, next: nil}
 	if dl.tail != nil {
-		dl.tail.Next = node
+		dl.tail.next = node
 	} else {
 		dl.head = node
 	}
@@ -40,150 +43,150 @@ func (dl *DoublyList) PushBack(value string) {
 	dl.count++
 }
 
-func (dl *DoublyList) InsertAfter(pos *LNode, value string) {
+func (dl *DoublyList) insertAfter(pos *LNode, value string) {
 	if pos == nil {
 		return
 	}
-	node := &LNode{Value: value, Prev: pos, Next: pos.Next}
-	if pos.Next != nil {
-		pos.Next.Prev = node
+	node := &LNode{value: value, prev: pos, next: pos.next}
+	if pos.next != nil {
+		pos.next.prev = node
 	} else {
 		dl.tail = node
 	}
-	pos.Next = node
+	pos.next = node
 	dl.count++
 }
 
-func (dl *DoublyList) InsertBefore(pos *LNode, value string) {
+func (dl *DoublyList) insertBefore(pos *LNode, value string) {
 	if pos == nil {
 		return
 	}
-	node := &LNode{Value: value, Prev: pos.Prev, Next: pos}
-	if pos.Prev != nil {
-		pos.Prev.Next = node
+	node := &LNode{value: value, prev: pos.prev, next: pos}
+	if pos.prev != nil {
+		pos.prev.next = node
 	} else {
 		dl.head = node
 	}
-	pos.Prev = node
+	pos.prev = node
 	dl.count++
 }
 
-func (dl *DoublyList) InsertAfterValue(target, value string) bool {
-	n := dl.Find(target)
+func (dl *DoublyList) insertAfterValue(target, value string) bool {
+	n := dl.find(target)
 	if n == nil {
 		return false
 	}
-	dl.InsertAfter(n, value)
+	dl.insertAfter(n, value)
 	return true
 }
 
-func (dl *DoublyList) InsertBeforeValue(target, value string) bool {
-	n := dl.Find(target)
+func (dl *DoublyList) insertBeforeValue(target, value string) bool {
+	n := dl.find(target)
 	if n == nil {
 		return false
 	}
-	dl.InsertBefore(n, value)
+	dl.insertBefore(n, value)
 	return true
 }
 
-func (dl *DoublyList) PopFront() {
+func (dl *DoublyList) popFront() {
 	if dl.head == nil {
 		return
 	}
-	dl.head = dl.head.Next
+	dl.head = dl.head.next
 	if dl.head != nil {
-		dl.head.Prev = nil
+		dl.head.prev = nil
 	} else {
 		dl.tail = nil
 	}
 	dl.count--
 }
 
-func (dl *DoublyList) PopBack() {
+func (dl *DoublyList) popBack() {
 	if dl.tail == nil {
 		return
 	}
-	dl.tail = dl.tail.Prev
+	dl.tail = dl.tail.prev
 	if dl.tail != nil {
-		dl.tail.Next = nil
+		dl.tail.next = nil
 	} else {
 		dl.head = nil
 	}
 	dl.count--
 }
 
-func (dl *DoublyList) RemoveNode(node *LNode) {
+func (dl *DoublyList) removeNode(node *LNode) {
 	if node == nil {
 		return
 	}
-	if node.Prev != nil {
-		node.Prev.Next = node.Next
+	if node.prev != nil {
+		node.prev.next = node.next
 	} else {
-		dl.head = node.Next
+		dl.head = node.next
 	}
-	if node.Next != nil {
-		node.Next.Prev = node.Prev
+	if node.next != nil {
+		node.next.prev = node.prev
 	} else {
-		dl.tail = node.Prev
+		dl.tail = node.prev
 	}
 	dl.count--
 }
 
-func (dl *DoublyList) RemoveAfter(value string) bool {
-	target := dl.Find(value)
-	if target != nil && target.Next != nil {
-		dl.RemoveNode(target.Next)
+func (dl *DoublyList) removeAfter(value string) bool {
+	target := dl.find(value)
+	if target != nil && target.next != nil {
+		dl.removeNode(target.next)
 		return true
 	}
 	return false
 }
 
-func (dl *DoublyList) RemoveBefore(value string) bool {
-	target := dl.Find(value)
-	if target != nil && target.Prev != nil {
-		dl.RemoveNode(target.Prev)
+func (dl *DoublyList) removeBefore(value string) bool {
+	target := dl.find(value)
+	if target != nil && target.prev != nil {
+		dl.removeNode(target.prev)
 		return true
 	}
 	return false
 }
 
-func (dl *DoublyList) Find(value string) *LNode {
-	for cur := dl.head; cur != nil; cur = cur.Next {
-		if cur.Value == value {
+func (dl *DoublyList) find(value string) *LNode {
+	for cur := dl.head; cur != nil; cur = cur.next {
+		if cur.value == value {
 			return cur
 		}
 	}
 	return nil
 }
 
-func (dl *DoublyList) Contains(value string) bool {
-	return dl.Find(value) != nil
+func (dl *DoublyList) contains(value string) bool {
+	return dl.find(value) != nil
 }
 
-func (dl *DoublyList) RemoveByValue(value string) bool {
-	node := dl.Find(value)
+func (dl *DoublyList) removeByValue(value string) bool {
+	node := dl.find(value)
 	if node != nil {
-		dl.RemoveNode(node)
+		dl.removeNode(node)
 		return true
 	}
 	return false
 }
 
-func (dl *DoublyList) GetByIndex(index int) string {
+func (dl *DoublyList) getByIndex(index int) string {
 	if index < 0 {
 		return "ERROR"
 	}
 	cur := dl.head
 	for i := 0; cur != nil && i < index; i++ {
-		cur = cur.Next
+		cur = cur.next
 	}
 	if cur != nil {
-		return cur.Value
+		return cur.value
 	}
 	return "ERROR"
 }
 
-func (dl *DoublyList) Print() {
+func (dl *DoublyList) print() {
 	fmt.Print("[")
 	cur := dl.head
 	first := true
@@ -191,14 +194,14 @@ func (dl *DoublyList) Print() {
 		if !first {
 			fmt.Print(" <-> ")
 		}
-		fmt.Print(cur.Value)
-		cur = cur.Next
+		fmt.Print(cur.value)
+		cur = cur.next
 		first = false
 	}
 	fmt.Println("]")
 }
 
-func (dl *DoublyList) PrintBack() {
+func (dl *DoublyList) printBack() {
 	fmt.Print("[")
 	cur := dl.tail
 	first := true
@@ -206,88 +209,87 @@ func (dl *DoublyList) PrintBack() {
 		if !first {
 			fmt.Print(" <-> ")
 		}
-		fmt.Print(cur.Value)
-		cur = cur.Prev
+		fmt.Print(cur.value)
+		cur = cur.prev
 		first = false
 	}
 	fmt.Println("]")
 }
 
-func (dl *DoublyList) Clear() {
+func (dl *DoublyList) clear() {
 	dl.head = nil
 	dl.tail = nil
 	dl.count = 0
 }
 
-func (dl *DoublyList) GetCount() int  { return dl.count }
-func (dl *DoublyList) GetHead() *LNode { return dl.head }
+func (dl *DoublyList) getCount() int {
+	return dl.count
+}
 
-func handleDoublyListCommand(dl *DoublyList, cmd string, sc *ScannerHelper) bool {
+func (dl *DoublyList) getHead() *LNode {
+	return dl.head
+}
+
+func handleDoublyListCommand(dl *DoublyList, cmd string, args []string) bool {
 	switch cmd {
 	case "LADDHEAD":
-		sc.Next()
-		if v, ok := sc.Next(); ok {
-			dl.PushFront(v)
+		if len(args) >= 2 {
+			dl.pushFront(args[1])
 		}
 		return true
 	case "LADDTAIL":
-		sc.Next()
-		if v, ok := sc.Next(); ok {
-			dl.PushBack(v)
+		if len(args) >= 2 {
+			dl.pushBack(args[1])
 		}
 		return true
 	case "LADDAFTER":
-		sc.Next()
-		t, ok1 := sc.Next()
-		v, ok2 := sc.Next()
-		if ok1 && ok2 {
-			dl.InsertAfterValue(t, v)
+		if len(args) >= 3 {
+			dl.insertAfterValue(args[1], args[2])
 		}
 		return true
 	case "LADDBEFORE":
-		sc.Next()
-		t, ok1 := sc.Next()
-		v, ok2 := sc.Next()
-		if ok1 && ok2 {
-			dl.InsertBeforeValue(t, v)
+		if len(args) >= 3 {
+			dl.insertBeforeValue(args[1], args[2])
 		}
 		return true
 	case "LDELHEAD":
-		sc.Next()
-		dl.PopFront()
+		if len(args) >= 1 {
+			dl.popFront()
+		}
 		return true
 	case "LDELTAIL":
-		sc.Next()
-		dl.PopBack()
+		if len(args) >= 1 {
+			dl.popBack()
+		}
 		return true
 	case "LDELAFTER":
-		sc.Next()
-		if t, ok := sc.Next(); ok {
-			dl.RemoveAfter(t)
+		if len(args) >= 2 {
+			dl.removeAfter(args[1])
 		}
 		return true
 	case "LDELBEFORE":
-		sc.Next()
-		if t, ok := sc.Next(); ok {
-			dl.RemoveBefore(t)
+		if len(args) >= 2 {
+			dl.removeBefore(args[1])
 		}
 		return true
 	case "LDELVAL":
-		sc.Next()
-		if v, ok := sc.Next(); ok {
-			dl.RemoveByValue(v)
+		if len(args) >= 2 {
+			dl.removeByValue(args[1])
 		}
 		return true
 	case "LGET":
-		sc.Next()
-		if i, ok := sc.NextInt(); ok {
-			fmt.Println(dl.GetByIndex(i))
+		if len(args) >= 2 {
+			idx, err := strconv.Atoi(args[1])
+			if err == nil {
+				fmt.Println(dl.getByIndex(idx))
+			} else {
+				fmt.Println("ERROR")
+			}
 		}
 		return true
 	case "LFIND":
-		sc.Next()
-		if v, ok := sc.Next(); ok {
-			if dl.Contains(v) {
+		if len(args) >= 2 {
+			if dl.contains(args[1]) {
 				fmt.Println("TRUE")
 			} else {
 				fmt.Println("FALSE")
@@ -295,8 +297,9 @@ func handleDoublyListCommand(dl *DoublyList, cmd string, sc *ScannerHelper) bool
 		}
 		return true
 	case "LPRINTBACK":
-		sc.Next()
-		dl.PrintBack()
+		if len(args) >= 1 {
+			dl.printBack()
+		}
 		return true
 	}
 	return false

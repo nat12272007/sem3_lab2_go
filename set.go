@@ -3,92 +3,90 @@ package main
 import "fmt"
 
 type Set struct {
-	list  *ForwardList
+	table *HashMapChaining
 	count int
 }
 
 func NewSet() *Set {
-	return &Set{list: NewForwardList()}
+	return &Set{
+		table: NewHashMapChaining(1000),
+		count: 0,
+	}
 }
 
-func (s *Set) Add(value string) bool {
-	if s.list.Contains(value) {
+func (s *Set) add(value string) bool {
+	if s.table.contains(value) {
 		return false
 	}
-	s.list.PushBack(value)
+	s.table.put(value, "")
 	s.count++
 	return true
 }
 
-func (s *Set) Remove(value string) bool {
-	if s.list.RemoveByValue(value) {
-		s.count--
-		return true
+func (s *Set) remove(value string) bool {
+	if !s.table.remove(value) {
+		return false
 	}
-	return false
+	s.count--
+	return true
 }
 
-func (s *Set) Contains(value string) bool {
-	return s.list.Contains(value)
+func (s *Set) contains(value string) bool {
+	return s.table.contains(value)
 }
 
-func (s *Set) Size() int {
+func (s *Set) size() int {
 	return s.count
 }
 
-func (s *Set) GetAll() []string {
-	out := make([]string, 0, s.count)
-	for cur := s.list.GetHead(); cur != nil; cur = cur.Next {
-		out = append(out, cur.Value)
-	}
-	return out
+func (s *Set) getAll() *ForwardList {
+	result := NewForwardList()
+	s.table.getAllKeys(result)
+	return result
 }
 
-func (s *Set) Clear() {
-	s.list.Clear()
+func (s *Set) clear() {
+	s.table.clear()
 	s.count = 0
 }
 
-func handleSetCommand(s *Set, cmd string, sc *ScannerHelper) bool {
+func handleSetCommand(s *Set, cmd string, args []string) bool {
 	switch cmd {
 	case "SETADD":
-		v, ok := sc.Next()
-		if !ok {
+		if len(args) < 1 {
 			return true
 		}
-		if s.Add(v) {
+		if s.add(args[0]) {
 			fmt.Println("TRUE")
 		} else {
 			fmt.Println("FALSE")
 		}
 		return true
 	case "SETDEL":
-		v, ok := sc.Next()
-		if !ok {
+		if len(args) < 1 {
 			return true
 		}
-		if s.Remove(v) {
+		if s.remove(args[0]) {
 			fmt.Println("TRUE")
 		} else {
 			fmt.Println("FALSE")
 		}
 		return true
 	case "SET_AT":
-		v, ok := sc.Next()
-		if !ok {
+		if len(args) < 1 {
 			return true
 		}
-		if s.Contains(v) {
+		if s.contains(args[0]) {
 			fmt.Println("TRUE")
 		} else {
 			fmt.Println("FALSE")
 		}
 		return true
 	case "SETPRINT":
-		elems := s.GetAll()
+		elems := s.getAll()
 		fmt.Print("{ ")
-		for _, e := range elems {
-			fmt.Print(e + " ")
+		for cur := elems.getHead(); cur != nil; cur = cur.next {
+			fmt.Printf("%s ", cur.value)
 		}
 		fmt.Println("}")
 		return true

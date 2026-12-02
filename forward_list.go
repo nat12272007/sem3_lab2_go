@@ -1,10 +1,13 @@
 package main
 
-import "fmt"
+import (
+	"fmt"
+	"strconv"
+)
 
 type FNode struct {
-	Value string
-	Next  *FNode
+	value string
+	next  *FNode
 }
 
 type ForwardList struct {
@@ -17,8 +20,8 @@ func NewForwardList() *ForwardList {
 	return &ForwardList{}
 }
 
-func (fl *ForwardList) PushFront(value string) {
-	node := &FNode{Value: value, Next: fl.head}
+func (fl *ForwardList) pushFront(value string) {
+	node := &FNode{value: value, next: fl.head}
 	fl.head = node
 	if fl.tail == nil {
 		fl.tail = node
@@ -26,10 +29,10 @@ func (fl *ForwardList) PushFront(value string) {
 	fl.count++
 }
 
-func (fl *ForwardList) PushBack(value string) {
-	node := &FNode{Value: value}
+func (fl *ForwardList) pushBack(value string) {
+	node := &FNode{value: value, next: nil}
 	if fl.tail != nil {
-		fl.tail.Next = node
+		fl.tail.next = node
 	} else {
 		fl.head = node
 	}
@@ -37,62 +40,62 @@ func (fl *ForwardList) PushBack(value string) {
 	fl.count++
 }
 
-func (fl *ForwardList) InsertAfter(prev *FNode, value string) {
+func (fl *ForwardList) insertAfter(prev *FNode, value string) {
 	if prev == nil {
 		return
 	}
-	node := &FNode{Value: value, Next: prev.Next}
-	prev.Next = node
+	node := &FNode{value: value, next: prev.next}
+	prev.next = node
 	if prev == fl.tail {
 		fl.tail = node
 	}
 	fl.count++
 }
 
-func (fl *ForwardList) InsertBefore(target *FNode, value string) {
+func (fl *ForwardList) insertBefore(target *FNode, value string) {
 	if fl.head == target {
-		fl.PushFront(value)
+		fl.pushFront(value)
 		return
 	}
 	prev := fl.head
-	for prev != nil && prev.Next != target {
-		prev = prev.Next
+	for prev != nil && prev.next != target {
+		prev = prev.next
 	}
 	if prev != nil {
-		fl.InsertAfter(prev, value)
+		fl.insertAfter(prev, value)
 	}
 }
 
-func (fl *ForwardList) InsertAfterValue(target, value string) bool {
-	n := fl.Find(target)
+func (fl *ForwardList) insertAfterValue(target, value string) bool {
+	n := fl.find(target)
 	if n == nil {
 		return false
 	}
-	fl.InsertAfter(n, value)
+	fl.insertAfter(n, value)
 	return true
 }
 
-func (fl *ForwardList) InsertBeforeValue(target, value string) bool {
-	n := fl.Find(target)
+func (fl *ForwardList) insertBeforeValue(target, value string) bool {
+	n := fl.find(target)
 	if n == nil {
 		return false
 	}
-	fl.InsertBefore(n, value)
+	fl.insertBefore(n, value)
 	return true
 }
 
-func (fl *ForwardList) PopFront() {
+func (fl *ForwardList) popFront() {
 	if fl.head == nil {
 		return
 	}
-	fl.head = fl.head.Next
+	fl.head = fl.head.next
 	if fl.head == nil {
 		fl.tail = nil
 	}
 	fl.count--
 }
 
-func (fl *ForwardList) PopBack() {
+func (fl *ForwardList) popBack() {
 	if fl.head == nil {
 		return
 	}
@@ -103,108 +106,108 @@ func (fl *ForwardList) PopBack() {
 		return
 	}
 	prev := fl.head
-	for prev.Next != fl.tail {
-		prev = prev.Next
+	for prev.next != fl.tail {
+		prev = prev.next
 	}
 	fl.tail = prev
-	fl.tail.Next = nil
+	fl.tail.next = nil
 	fl.count--
 }
 
-func (fl *ForwardList) RemoveAfter(prev *FNode) {
-	if prev == nil || prev.Next == nil {
+func (fl *ForwardList) removeAfter(prev *FNode) {
+	if prev == nil || prev.next == nil {
 		return
 	}
-	toDelete := prev.Next
-	prev.Next = toDelete.Next
+	toDelete := prev.next
+	prev.next = toDelete.next
 	if toDelete == fl.tail {
 		fl.tail = prev
 	}
 	fl.count--
 }
 
-func (fl *ForwardList) RemoveBefore(target *FNode) {
+func (fl *ForwardList) removeBefore(target *FNode) {
 	if fl.head == nil || fl.head == target {
 		return
 	}
-	if fl.head.Next == target {
-		fl.PopFront()
+	if fl.head.next == target {
+		fl.popFront()
 		return
 	}
 	prev := fl.head
-	for prev.Next != nil && prev.Next.Next != target {
-		prev = prev.Next
+	for prev.next != nil && prev.next.next != target {
+		prev = prev.next
 	}
-	if prev.Next != nil {
-		fl.RemoveAfter(prev)
+	if prev.next != nil {
+		fl.removeAfter(prev)
 	}
 }
 
-func (fl *ForwardList) RemoveAfterValue(target string) bool {
-	n := fl.Find(target)
-	if n == nil || n.Next == nil {
+func (fl *ForwardList) removeAfterValue(target string) bool {
+	n := fl.find(target)
+	if n == nil || n.next == nil {
 		return false
 	}
-	fl.RemoveAfter(n)
+	fl.removeAfter(n)
 	return true
 }
 
-func (fl *ForwardList) RemoveBeforeValue(target string) bool {
-	n := fl.Find(target)
+func (fl *ForwardList) removeBeforeValue(target string) bool {
+	n := fl.find(target)
 	if n == nil || n == fl.head {
 		return false
 	}
-	fl.RemoveBefore(n)
+	fl.removeBefore(n)
 	return true
 }
 
-func (fl *ForwardList) Find(value string) *FNode {
-	for cur := fl.head; cur != nil; cur = cur.Next {
-		if cur.Value == value {
+func (fl *ForwardList) find(value string) *FNode {
+	for cur := fl.head; cur != nil; cur = cur.next {
+		if cur.value == value {
 			return cur
 		}
 	}
 	return nil
 }
 
-func (fl *ForwardList) Contains(value string) bool {
-	return fl.Find(value) != nil
+func (fl *ForwardList) contains(value string) bool {
+	return fl.find(value) != nil
 }
 
-func (fl *ForwardList) RemoveByValue(value string) bool {
+func (fl *ForwardList) removeByValue(value string) bool {
 	if fl.head == nil {
 		return false
 	}
-	if fl.head.Value == value {
-		fl.PopFront()
+	if fl.head.value == value {
+		fl.popFront()
 		return true
 	}
 	prev := fl.head
-	for prev.Next != nil && prev.Next.Value != value {
-		prev = prev.Next
+	for prev.next != nil && prev.next.value != value {
+		prev = prev.next
 	}
-	if prev.Next != nil {
-		fl.RemoveAfter(prev)
+	if prev.next != nil {
+		fl.removeAfter(prev)
 		return true
 	}
 	return false
 }
 
-func (fl *ForwardList) GetByIndex(index int) string {
+func (fl *ForwardList) getByIndex(index int) string {
 	if index < 0 {
 		return "ERROR"
 	}
 	cur := fl.head
 	for i := 0; cur != nil && i < index; i++ {
-		cur = cur.Next
+		cur = cur.next
 	}
 	if cur != nil {
-		return cur.Value
+		return cur.value
 	}
 	return "ERROR"
 }
 
-func (fl *ForwardList) Print() {
+func (fl *ForwardList) print() {
 	fmt.Print("[")
 	cur := fl.head
 	first := true
@@ -212,88 +215,87 @@ func (fl *ForwardList) Print() {
 		if !first {
 			fmt.Print(" -> ")
 		}
-		fmt.Print(cur.Value)
-		cur = cur.Next
+		fmt.Print(cur.value)
+		cur = cur.next
 		first = false
 	}
 	fmt.Println("]")
 }
 
-func (fl *ForwardList) Clear() {
+func (fl *ForwardList) clear() {
 	fl.head = nil
 	fl.tail = nil
 	fl.count = 0
 }
 
-func (fl *ForwardList) GetCount() int  { return fl.count }
-func (fl *ForwardList) GetHead() *FNode { return fl.head }
+func (fl *ForwardList) getCount() int {
+	return fl.count
+}
 
-func handleForwardListCommand(fl *ForwardList, cmd string, sc *ScannerHelper) bool {
+func (fl *ForwardList) getHead() *FNode {
+	return fl.head
+}
+
+func handleForwardListCommand(fl *ForwardList, cmd string, args []string) bool {
 	switch cmd {
 	case "FADDHEAD":
-		sc.Next()
-		if v, ok := sc.Next(); ok {
-			fl.PushFront(v)
+		if len(args) >= 2 {
+			fl.pushFront(args[1])
 		}
 		return true
 	case "FADDTAIL":
-		sc.Next()
-		if v, ok := sc.Next(); ok {
-			fl.PushBack(v)
+		if len(args) >= 2 {
+			fl.pushBack(args[1])
 		}
 		return true
 	case "FADDAFTER":
-		sc.Next()
-		t, ok1 := sc.Next()
-		v, ok2 := sc.Next()
-		if ok1 && ok2 {
-			fl.InsertAfterValue(t, v)
+		if len(args) >= 3 {
+			fl.insertAfterValue(args[1], args[2])
 		}
 		return true
 	case "FADDBEFORE":
-		sc.Next()
-		t, ok1 := sc.Next()
-		v, ok2 := sc.Next()
-		if ok1 && ok2 {
-			fl.InsertBeforeValue(t, v)
+		if len(args) >= 3 {
+			fl.insertBeforeValue(args[1], args[2])
 		}
 		return true
 	case "FDELHEAD":
-		sc.Next()
-		fl.PopFront()
+		if len(args) >= 1 {
+			fl.popFront()
+		}
 		return true
 	case "FDELTAIL":
-		sc.Next()
-		fl.PopBack()
+		if len(args) >= 1 {
+			fl.popBack()
+		}
 		return true
 	case "FDELAFTER":
-		sc.Next()
-		if t, ok := sc.Next(); ok {
-			fl.RemoveAfterValue(t)
+		if len(args) >= 2 {
+			fl.removeAfterValue(args[1])
 		}
 		return true
 	case "FDELBEFORE":
-		sc.Next()
-		if t, ok := sc.Next(); ok {
-			fl.RemoveBeforeValue(t)
+		if len(args) >= 2 {
+			fl.removeBeforeValue(args[1])
 		}
 		return true
 	case "FDELVAL":
-		sc.Next()
-		if v, ok := sc.Next(); ok {
-			fl.RemoveByValue(v)
+		if len(args) >= 2 {
+			fl.removeByValue(args[1])
 		}
 		return true
 	case "FGET":
-		sc.Next()
-		if i, ok := sc.NextInt(); ok {
-			fmt.Println(fl.GetByIndex(i))
+		if len(args) >= 2 {
+			idx, err := strconv.Atoi(args[1])
+			if err == nil {
+				fmt.Println(fl.getByIndex(idx))
+			} else {
+				fmt.Println("ERROR")
+			}
 		}
 		return true
 	case "FFIND":
-		sc.Next()
-		if v, ok := sc.Next(); ok {
-			if fl.Contains(v) {
+		if len(args) >= 2 {
+			if fl.contains(args[1]) {
 				fmt.Println("TRUE")
 			} else {
 				fmt.Println("FALSE")

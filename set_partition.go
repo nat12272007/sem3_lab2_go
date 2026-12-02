@@ -45,10 +45,14 @@ func tryPartition(nums []int, target int) bool {
 	if k < 2 {
 		return false
 	}
+
 	subsets := make([][]int, k)
 	sums := make([]int, k)
-	sort.Sort(sort.Reverse(sort.IntSlice(nums)))
-	if partitionRec(nums, subsets, sums, target, 0) {
+	sorted := make([]int, len(nums))
+	copy(sorted, nums)
+	sort.Sort(sort.Reverse(sort.IntSlice(sorted)))
+
+	if partitionRec(sorted, subsets, sums, target, 0) {
 		fmt.Printf("Найдено %d подмножеств с суммой %d:\n", k, target)
 		for i := 0; i < k; i++ {
 			fmt.Print("{ ")
@@ -62,33 +66,40 @@ func tryPartition(nums []int, target int) bool {
 	return false
 }
 
-func handleTask3Command(s *Set, cmd string, sc *ScannerHelper) bool {
+func handleTask3Command(s *Set, cmd string, args []string) bool {
 	switch cmd {
 	case "T3_ADD":
-		if v, ok := sc.Next(); ok {
-			s.Add(v)
+		if len(args) < 1 {
+			return true
 		}
+		s.add(args[0])
 		return true
+
 	case "T3_CLEAR":
-		s.Clear()
+		s.clear()
 		return true
+
 	case "T3_PRINT":
-		elems := s.GetAll()
+		elems := s.getAll()
 		fmt.Print("{ ")
-		for _, e := range elems {
-			fmt.Print(e + " ")
+		for cur := elems.getHead(); cur != nil; cur = cur.next {
+			fmt.Printf("%s ", cur.value)
 		}
 		fmt.Println("}")
 		return true
+
 	case "T3_PARTITION":
-		target, ok := sc.NextInt()
-		if !ok {
+		if len(args) < 1 {
 			return true
 		}
-		elems := s.GetAll()
-		nums := make([]int, 0, len(elems))
-		for _, str := range elems {
-			if val, err := strconv.Atoi(str); err == nil {
+		target, err := strconv.Atoi(args[0])
+		if err != nil {
+			return true
+		}
+		elems := s.getAll()
+		var nums []int
+		for cur := elems.getHead(); cur != nil; cur = cur.next {
+			if val, err := strconv.Atoi(cur.value); err == nil {
 				nums = append(nums, val)
 			}
 		}

@@ -1,15 +1,18 @@
 package main
 
 import (
+	"bufio"
 	"fmt"
 	"io"
+	"strconv"
+	"strings"
 )
 
 var (
 	adj        [26]*ForwardList
 	existsTask [26]bool
-	taskState  [26]int
-	hasCycle   bool
+	state      [26]int
+	cycle      = false
 )
 
 func init() {
@@ -18,82 +21,105 @@ func init() {
 	}
 }
 
-func dfsTask(u int) {
-	if taskState[u] == 1 {
-		hasCycle = true
-		return
-	}
-	if taskState[u] == 2 {
-		return
-	}
-	taskState[u] = 1
-	for cur := adj[u].GetHead(); cur != nil; cur = cur.Next {
-		v := cur.Value[0]
-		dfsTask(int(v - 'A'))
-		if hasCycle {
-			return
+func dfs(start int) {
+	st := NewStack(26)
+	st.push(string(byte('A' + start)))
+	state[start] = 1
+
+	for !st.isEmpty() {
+		u := int(st.peek()[0] - 'A')
+		advanced := false
+
+		cur := adj[u].getHead()
+		for cur != nil {
+			v := int(cur.value[0] - 'A')
+
+			if state[v] == 0 {
+				state[v] = 1
+				st.push(cur.value)
+				advanced = true
+				break
+			}
+			if state[v] == 1 {
+				cycle = true
+				return
+			}
+			cur = cur.next
+		}
+
+		if !advanced {
+			state[u] = 2
+			st.pop()
 		}
 	}
-	taskState[u] = 2
 }
 
 func resetTask1() {
 	for i := 0; i < 26; i++ {
-		adj[i].Clear()
+		adj[i].clear()
 		existsTask[i] = false
-		taskState[i] = 0
+		state[i] = 0
 	}
-	hasCycle = false
+	cycle = false
 }
 
-func handleTask1Command(cmd string, sc *ScannerHelper) bool {
+func handleTask1Command(cmd string, args []string) bool {
 	switch cmd {
 	case "T1_RESET":
 		resetTask1()
 		return true
+
 	case "T1_ADDTASK":
-		s, ok := sc.Next()
-		if !ok || len(s) == 0 {
+		if len(args) < 1 || len(args[0]) == 0 {
 			return true
 		}
-		idx := int(s[0] - 'A')
+		c := args[0][0]
+		idx := int(c - 'A')
 		if idx >= 0 && idx < 26 {
 			existsTask[idx] = true
 		}
 		return true
+
 	case "T1_DEP":
-		sa, ok1 := sc.Next()
-		sb, ok2 := sc.Next()
-		if !ok1 || !ok2 || len(sa) == 0 || len(sb) == 0 {
+		if len(args) < 2 || len(args[0]) == 0 || len(args[1]) == 0 {
 			return true
 		}
-		ai, bi := int(sa[0]-'A'), int(sb[0]-'A')
+		a := args[0][0]
+		b := args[1][0]
+		ai := int(a - 'A')
+		bi := int(b - 'A')
 		if ai >= 0 && ai < 26 && bi >= 0 && bi < 26 {
-			existsTask[ai] = true
-			existsTask[bi] = true
-			adj[bi].PushBack(string(sa[0]))
+			if !existsTask[ai] {
+				existsTask[ai] = true
+			}
+			if !existsTask[bi] {
+				existsTask[bi] = true
+			}
+			adj[bi].pushBack(string(a))
 		}
 		return true
+
 	case "T1_CHECK":
 		for i := 0; i < 26; i++ {
-			taskState[i] = 0
+			state[i] = 0
 		}
-		hasCycle = false
+		cycle = false
 		for i := 0; i < 26; i++ {
-			if existsTask[i] && taskState[i] == 0 {
-				dfsTask(i)
+			if existsTask[i] && state[i] == 0 {
+				dfs(i)
 			}
-			if hasCycle {
+			if cycle {
 				break
 			}
 		}
-		if hasCycle {
+		if cycle {
 			fmt.Println("Невозможно")
 		} else {
 			fmt.Println("Возможно")
 		}
 		return true
 	}
+
 	return false
 }
 
@@ -107,48 +133,67 @@ func saveDependencyState(out io.Writer) {
 	fmt.Fprintf(out, "Задача1 %d\n", n)
 	for i := 0; i < 26; i++ {
 		if existsTask[i] {
-			fmt.Fprintf(out, "%c ", 'A'+i)
+			fmt.Fprintf(out, "%c ", byte('A'+i))
 		}
 	}
-	fmt.Fprintln(out)
+	fmt.Fprint(out, "\n")
 
 	e := 0
 	for i := 0; i < 26; i++ {
-		e += adj[i].GetCount()
+		e += adj[i].getCount()
 	}
 	fmt.Fprintf(out, "Зависимости %d\n", e)
 	for i := 0; i < 26; i++ {
-		for cur := adj[i].GetHead(); cur != nil; cur = cur.Next {
-			fmt.Fprintf(out, "%c %s ", 'A'+i, cur.Value)
+		for cur := adj[i].getHead(); cur != nil; cur = cur.next {
+			fmt.Fprintf(out, "%c %s ", byte('A'+i), cur.value)
 		}
 	}
-	fmt.Fprintln(out)
+	fmt.Fprint(out, "\n")
 }
 
-func loadDependencyState(sc *ScannerHelper) {
-	t, ok := sc.Next()
-	n, ok2 := sc.NextInt()
-	if !ok || !ok2 {
+func loadDependencyState(scanner *bufio.Scanner) {
+	if !scanner.Scan() {
 		return
 	}
-	if t == "Задача1" {
-		for i := 0; i < n; i++ {
-			if c, ok := sc.Next(); ok && len(c) > 0 {
-				existsTask[c[0]-'A'] = true
+	header1 := strings.Fields(scanner.Text())
+	if len(header1) < 2 {
+		return
+	}
+	n1, err1 := strconv.Atoi(header1[1])
+	if err1 == nil && header1[0] == "Задача1" {
+		if scanner.Scan() {
+			tasks := strings.Fields(scanner.Text())
+			for i := 0; i < n1 && i < len(tasks); i++ {
+				if len(tasks[i]) > 0 {
+					idx := int(tasks[i][0] - 'A')
+					if idx >= 0 && idx < 26 {
+						existsTask[idx] = true
+					}
+				}
 			}
 		}
 	}
-	t2, ok3 := sc.Next()
-	n2, ok4 := sc.NextInt()
-	if !ok3 || !ok4 {
+
+	if !scanner.Scan() {
 		return
 	}
-	if t2 == "Зависимости" {
-		for i := 0; i < n2; i++ {
-			b, okB := sc.Next()
-			a, okA := sc.Next()
-			if okB && okA && len(b) > 0 && len(a) > 0 {
-				adj[b[0]-'A'].PushBack(string(a[0]))
+	header2 := strings.Fields(scanner.Text())
+	if len(header2) < 2 {
+		return
+	}
+	n2, err2 := strconv.Atoi(header2[1])
+	if err2 == nil && header2[0] == "Зависимости" {
+		if scanner.Scan() {
+			deps := strings.Fields(scanner.Text())
+			for i := 0; i < n2 && (2*i+1) < len(deps); i++ {
+				bStr := deps[2*i]
+				aStr := deps[2*i+1]
+				if len(bStr) > 0 && len(aStr) > 0 {
+					bIdx := int(bStr[0] - 'A')
+					if bIdx >= 0 && bIdx < 26 {
+						adj[bIdx].pushBack(string(aStr[0]))
+					}
+				}
 			}
 		}
 	}

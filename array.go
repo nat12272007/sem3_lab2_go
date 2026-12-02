@@ -1,120 +1,158 @@
 package main
 
-import "fmt"
+import (
+	"fmt"
+	"strconv"
+)
 
 type Array struct {
-	data []string
+	data     []string
+	size     int
+	capacity int
 }
 
 func NewArray(cap int) *Array {
 	if cap <= 0 {
 		cap = 4
 	}
-	return &Array{data: make([]string, 0, cap)}
+	return &Array{
+		data:     make([]string, cap),
+		size:     0,
+		capacity: cap,
+	}
 }
 
-func (a *Array) PushBack(value string) {
-	a.data = append(a.data, value)
-}
-
-func (a *Array) PushAt(index int, value string) {
-	if index < 0 || index > len(a.data) {
+func (a *Array) ensureCapacity(needed int) {
+	if needed <= a.capacity {
 		return
 	}
-	a.data = append(a.data, "")
-	copy(a.data[index+1:], a.data[index:])
-	a.data[index] = value
+	for a.capacity < needed {
+		a.capacity *= 2
+	}
+	newData := make([]string, a.capacity)
+	for i := 0; i < a.size; i++ {
+		newData[i] = a.data[i]
+	}
+	a.data = newData
 }
 
-func (a *Array) Get(index int) string {
-	if index >= 0 && index < len(a.data) {
+func (a *Array) pushBack(value string) {
+	a.ensureCapacity(a.size + 1)
+	a.data[a.size] = value
+	a.size++
+}
+
+func (a *Array) pushAt(index int, value string) {
+	if index < 0 || index > a.size {
+		return
+	}
+	a.ensureCapacity(a.size + 1)
+	for i := a.size; i > index; i-- {
+		a.data[i] = a.data[i-1]
+	}
+	a.data[index] = value
+	a.size++
+}
+
+func (a *Array) get(index int) string {
+	if index >= 0 && index < a.size {
 		return a.data[index]
 	}
 	return "ERROR"
 }
 
-func (a *Array) RemoveAt(index int) {
-	if index < 0 || index >= len(a.data) {
+func (a *Array) removeAt(index int) {
+	if index < 0 || index >= a.size {
 		return
 	}
-	a.data = append(a.data[:index], a.data[index+1:]...)
+	for i := index; i < a.size-1; i++ {
+		a.data[i] = a.data[i+1]
+	}
+	a.data[a.size-1] = ""
+	a.size--
 }
 
-func (a *Array) Set(index int, value string) {
-	if index >= 0 && index < len(a.data) {
+func (a *Array) set(index int, value string) {
+	if index >= 0 && index < a.size {
 		a.data[index] = value
 	}
 }
 
-func (a *Array) Length() int {
-	return len(a.data)
+func (a *Array) length() int {
+	return a.size
 }
 
-func (a *Array) GetSize() int {
-	return len(a.data)
-}
-
-func (a *Array) GetElement(index int) string {
-	return a.data[index]
-}
-
-func (a *Array) Clear() {
-	a.data = a.data[:0]
-}
-
-func (a *Array) Print() {
+func (a *Array) print() {
 	fmt.Print("[")
-	for i, v := range a.data {
+	for i := 0; i < a.size; i++ {
 		if i > 0 {
 			fmt.Print(", ")
 		}
-		fmt.Print(v)
+		fmt.Print(a.data[i])
 	}
 	fmt.Println("]")
 }
 
-func handleArrayCommand(arr *Array, cmd string, sc *ScannerHelper) bool {
+func (a *Array) clear() {
+	for i := 0; i < a.size; i++ {
+		a.data[i] = ""
+	}
+	a.size = 0
+}
+
+func (a *Array) getSize() int {
+	return a.size
+}
+
+func (a *Array) getElement(index int) string {
+	return a.data[index]
+}
+
+func handleArrayCommand(arr *Array, cmd string, args []string) bool {
 	switch cmd {
 	case "MPUSH":
-		sc.Next() // name
-		v, ok := sc.Next()
-		if ok {
-			arr.PushBack(v)
+		if len(args) >= 2 {
+			arr.pushBack(args[1])
 		}
 		return true
 	case "MINSERT":
-		sc.Next()
-		idx, ok1 := sc.NextInt()
-		v, ok2 := sc.Next()
-		if ok1 && ok2 {
-			arr.PushAt(idx, v)
+		if len(args) >= 3 {
+			idx, err := strconv.Atoi(args[1])
+			if err == nil {
+				arr.pushAt(idx, args[2])
+			}
 		}
 		return true
 	case "MGET":
-		sc.Next()
-		idx, ok := sc.NextInt()
-		if ok {
-			fmt.Println(arr.Get(idx))
+		if len(args) >= 2 {
+			idx, err := strconv.Atoi(args[1])
+			if err == nil {
+				fmt.Println(arr.get(idx))
+			} else {
+				fmt.Println("ERROR")
+			}
 		}
 		return true
 	case "MSET":
-		sc.Next()
-		idx, ok1 := sc.NextInt()
-		v, ok2 := sc.Next()
-		if ok1 && ok2 {
-			arr.Set(idx, v)
+		if len(args) >= 3 {
+			idx, err := strconv.Atoi(args[1])
+			if err == nil {
+				arr.set(idx, args[2])
+			}
 		}
 		return true
 	case "MDEL":
-		sc.Next()
-		idx, ok := sc.NextInt()
-		if ok {
-			arr.RemoveAt(idx)
+		if len(args) >= 2 {
+			idx, err := strconv.Atoi(args[1])
+			if err == nil {
+				arr.removeAt(idx)
+			}
 		}
 		return true
 	case "MLEN":
-		sc.Next()
-		fmt.Println(arr.Length())
+		if len(args) >= 1 {
+			fmt.Println(arr.length())
+		}
 		return true
 	}
 	return false
